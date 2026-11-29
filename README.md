@@ -30,7 +30,8 @@ upcoming draw can reach them.
 
 ## All Cards screen
 
-During combat, press **W** (rebindable in Settings → Input) or use the **%** pile
+During combat, press **W** (rebindable in Settings → Input; keyboard-only mode
+starts unbound) or use the **%** pile
 button beside Draw to open the mod's main screen: a Card Library shelf beside one
 continuous grid of every card the next hand could reach, in draw order. Like the
 Card Library, it draws over the run's top bar and relic inventory rather than
