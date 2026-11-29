@@ -60,6 +60,10 @@ internal static class AllCardsHotkey
         AddToRemappable(NInputManager.remappableMKbInputs);
         AddToRemappable(NInputManager.remappableKbOnlyInputs);
         AddToRemappable(NInputManager.remappableControllerInputs);
+
+        // Last, once the default is in the patched tables: the live maps may already
+        // have been built without it.
+        InputSettingsPatch.MergeIntoLiveMaps();
     }
 
     /// <summary>
