@@ -86,8 +86,11 @@ enum values and constants the whole normalized IL, between a DLL built against t
 old game and one built against the new (`ilspycmd -il`); any difference is a
 signature that moved. Then check what references cannot show: the Harmony targets by
 name and parameter types (including new overloads), the private fields
-`NextHandDraw.TurnBoundary` and `InputSettingsPatch` read by name, `NButton._hotkeyIcon`
-and `UpdateControllerButton` (`CloneHotkeyIconPatch`), node paths and
+`NextHandDraw.TurnBoundary` and `InputSettingsPatch` read by name (`_mKbInputMap`,
+`_fKbInputMap`, `_controllerInputMap`, `SaveFKbInputMapping`, the two default getters), the
+private `NInputManager.ProcessHotkeyInput` / `ProcessFkbInput` patched by string,
+`ModifyMKbKey` / `ModifyKbOnlyKey`, `NButton._hotkeyIcon` and `UpdateControllerButton`
+(`CloneHotkeyIconPatch`), node paths and
 resource paths in the `.pck`, the `gameplay_ui` loc key, and every model that
 overrides `ModifyHandDraw`, `ShouldDraw` or `BeforeHandDraw` — a new one that depends
 on per-turn bookkeeping needs a `TurnBoundary` entry.
