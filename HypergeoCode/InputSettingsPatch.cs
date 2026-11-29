@@ -39,6 +39,43 @@ internal static class InputSettingsPatch
         __result[AllCardsHotkey.Action] = AllCardsHotkey.DefaultKey;
 
     /// <summary>
+    /// Redoes the game's own merge — defaults first, the player's saved keys over them —
+    /// for any action the live maps are missing, now that the defaults include it.
+    ///
+    /// The two patches above only help if they exist when the game reads its defaults,
+    /// and nothing promises that. <c>NInputManager</c> builds its maps a frame into
+    /// startup; the mod loader first waits on a Steam Workshop query and only then runs
+    /// mod initializers. When the input manager wins, as it does on 0.114, the maps are
+    /// built from the unpatched tables and the shortcut simply has no key — no error,
+    /// nothing.
+    ///
+    /// Only missing actions are filled. The game saves the whole map whenever anything is
+    /// rebound, so a key the player chose is already there and is never touched; what is
+    /// missing is exactly what the merge would have supplied had it run after the patch.
+    /// An empty map means the manager has not loaded yet, and it will read the patched
+    /// defaults itself when it does.
+    /// </summary>
+    internal static void MergeIntoLiveMaps()
+    {
+        if (NInputManager.Instance is not { } manager)
+            return;
+        Merge(manager, "_mKbInputMap", "DefaultHotkeyInputMap");
+        Merge(manager, "_fKbInputMap", "DefaultKbOnlyInputMap");
+    }
+
+    private static void Merge(NInputManager manager, string liveField, string defaultsProperty)
+    {
+        if (AccessTools.Field(typeof(NInputManager), liveField)?.GetValue(manager)
+                is not Dictionary<StringName, Key> { Count: > 0 } live ||
+            AccessTools.PropertyGetter(typeof(NInputManager), defaultsProperty)?.Invoke(null, null)
+                is not Dictionary<StringName, Key> defaults)
+            return;
+        foreach (var (action, key) in defaults)
+            if (live.TryAdd(action, key))
+                MainFile.Logger.Info($"Input map was built before mods loaded; gave {action} its default, {key}.");
+    }
+
+    /// <summary>
     /// Rebinding a controller button swaps it with whatever held it, by giving that
     /// input the button the rebound action used to have. The shortcut starts with no
     /// controller button at all, so there is nothing to hand over and the game would

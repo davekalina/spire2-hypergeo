@@ -73,6 +73,13 @@ resource paths in the `.pck`, the `gameplay_ui` loc key, and every model that
 overrides `ModifyHandDraw`, `ShouldDraw` or `BeforeHandDraw` — a new one that depends
 on per-turn bookkeeping needs a `TurnBoundary` entry.
 
+The keyboard defaults are a patch on the game's default tables, and on 0.114 the input
+manager builds its maps from those tables **before** mods load (the loader awaits a
+Steam Workshop query first), so the patch arrives too late and W is unbound.
+`InputSettingsPatch.MergeIntoLiveMaps` runs the game's defaults-then-saved merge again
+at the end of `Install`, adding only actions the live maps lack — a rebinding is always
+saved, so it is never touched. Keep it if the patch ever moves.
+
 ### Surfaces to audit
 
 Any directional change must be applied across all of these:
