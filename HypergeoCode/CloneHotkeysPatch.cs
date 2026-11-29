@@ -26,13 +26,19 @@ namespace Hypergeo.HypergeoCode;
 [HarmonyPatch]
 internal static class CloneHotkeysPatch
 {
-    private static readonly HashSet<NButton> Clones = [];
+    /// <summary>Each clone, and the Draw Pile button it was duplicated from.</summary>
+    private static readonly Dictionary<NButton, NButton> Clones = [];
 
-    public static void Register(NButton clone) => Clones.Add(clone);
+    public static void Register(NButton clone, NButton original) => Clones[clone] = original;
 
     public static void Forget(NButton clone) => Clones.Remove(clone);
 
-    public static bool IsClone(NButton button) => Clones.Contains(button);
+    public static bool IsClone(NButton button) => Clones.ContainsKey(button);
+
+    public static NButton? OriginalOf(NButton clone) => Clones.GetValueOrDefault(clone);
+
+    public static IReadOnlyList<NButton> ClonesOf(NButton original) =>
+        Clones.Where(pair => pair.Value == original).Select(pair => pair.Key).ToList();
 
     [HarmonyTargetMethods]
     private static IEnumerable<MethodBase> TargetMethods() =>
@@ -42,7 +48,7 @@ internal static class CloneHotkeysPatch
     [HarmonyPrefix]
     private static bool BeforeRegisterHotkeys(NButton __instance) => Guard.Run(
         "Keeping the All Cards button off the Draw Pile key",
-        () => !Clones.Contains(__instance),
+        () => !Clones.ContainsKey(__instance),
         onFailure: true);
 }
 
@@ -53,7 +59,9 @@ internal static class CloneHotkeysPatch
 /// both showed L2. Now the badge follows the input:
 /// <list type="bullet">
 /// <item>With <b>Override Draw Pile button</b> on, the Draw Pile's binding opens All Cards,
-/// so its badge moves to the All Cards button and the Draw Pile shows none.</item>
+/// so its badge moves to the All Cards button and the Draw Pile shows none. It follows
+/// the Draw Pile's own state too: when the game disables the piles (choosing cards from
+/// the hand, say), the binding does nothing, and the badge goes with it.</item>
 /// <item>With it off, each button shows its own action: the Draw Pile its binding, the
 /// All Cards button the All Cards shortcut's — and nothing while that has no binding in
 /// the current scheme, which is how it starts on a controller.</item>
@@ -61,9 +69,9 @@ internal static class CloneHotkeysPatch
 ///
 /// <c>UpdateControllerButton</c> is where every badge refresh lands — entering the tree,
 /// enable and disable, switching between mouse, keyboard-only and controller, and a
-/// rebind — so one postfix keeps the badges right through all of them. Toggling the
-/// setting raises the game's own rebind signal for the same reason
-/// (<see cref="ModSettingsPatch" />).
+/// rebind — so one postfix keeps the badges right through all of them. The setting
+/// itself can only change outside a run (Mod Settings is closed during one), so every
+/// combat starts with the badges placed for it.
 /// </summary>
 [HarmonyPatch(typeof(NButton), "UpdateControllerButton")]
 internal static class CloneHotkeyIconPatch
@@ -71,27 +79,52 @@ internal static class CloneHotkeyIconPatch
     private static readonly AccessTools.FieldRef<NButton, NHotkeyIcon?> HotkeyIcon =
         AccessTools.FieldRefAccess<NButton, NHotkeyIcon?>("_hotkeyIcon");
 
+    private static readonly MethodInfo? UpdateControllerButton =
+        AccessTools.Method(typeof(NButton), "UpdateControllerButton");
+
     [HarmonyPostfix]
     private static void AfterUpdateControllerButton(NButton __instance) => Guard.Run(
         "Placing the Draw Pile and All Cards hotkey badges",
         () =>
         {
-            // Hidden by the game itself: no controller or keyboard-only navigation in
-            // use, or the button is disabled.
-            if (HotkeyIcon(__instance) is not { Visible: true } icon)
-                return;
-            var takeover = HypergeoSettings.DrawPileTakeover;
             if (CloneHotkeysPatch.IsClone(__instance))
-            {
-                var action = takeover ? MegaInput.viewDrawPile.ToString() : AllCardsHotkey.Action;
-                if (IsBound(action))
-                    icon.UpdateInput(action);
-                else
-                    icon.Visible = false;
-            }
-            else if (takeover && __instance is NDrawPileButton)
-                icon.Visible = false;
+                PlaceCloneBadge(__instance);
+            else if (__instance is NDrawPileButton)
+                PlaceDrawPileBadge(__instance);
         });
+
+    private static void PlaceCloneBadge(NButton clone)
+    {
+        // Hidden by the game itself: no controller or keyboard-only navigation in use,
+        // or the button is disabled.
+        if (HotkeyIcon(clone) is not { Visible: true } icon)
+            return;
+        if (HypergeoSettings.DrawPileTakeover)
+        {
+            // The badge stands for the Draw Pile's binding, which only works while the
+            // Draw Pile button is enabled.
+            var drawPile = CloneHotkeysPatch.OriginalOf(clone);
+            if (drawPile is { IsEnabled: true } && IsBound(MegaInput.viewDrawPile))
+                icon.UpdateInput(MegaInput.viewDrawPile);
+            else
+                icon.Visible = false;
+        }
+        else if (IsBound(AllCardsHotkey.Action))
+            icon.UpdateInput(AllCardsHotkey.Action);
+        else
+            icon.Visible = false;
+    }
+
+    private static void PlaceDrawPileBadge(NButton drawPile)
+    {
+        if (HypergeoSettings.DrawPileTakeover && HotkeyIcon(drawPile) is { } icon)
+            icon.Visible = false;
+        // The clone's badge depends on this button's state, which just changed, and
+        // nothing else would tell the clone.
+        foreach (var clone in CloneHotkeysPatch.ClonesOf(drawPile))
+            if (GodotObject.IsInstanceValid(clone))
+                UpdateControllerButton?.Invoke(clone, null);
+    }
 
     private static bool IsBound(string action) =>
         NInputManager.Instance is { } input &&

@@ -34,6 +34,9 @@ internal static class AllCardsHotkey
     /// Combat already uses A for the draw pile, S for the discard pile, D for the deck,
     /// X for the exhaust pile, M for the map, E to accept, Space to peek, and 1-0 to
     /// select cards; W is free and sits in the same cluster as the pile keys.
+    ///
+    /// **Only that scheme gets a default.** Keyboard-only mode is a separate map in which
+    /// W is already the game's top-panel key; the row is bindable there, but starts empty.
     /// </summary>
     public const Key DefaultKey = Key.W;
 
@@ -43,6 +46,10 @@ internal static class AllCardsHotkey
         // source would fire the shortcut twice and ignore any rebinding.
         if (!InputMap.HasAction(Action))
             InputMap.AddAction(Action);
+
+        // The default lives in the patched table whether or not a row can be built for
+        // it, and the live maps may already have been built without it.
+        InputSettingsPatch.MergeIntoLiveMaps();
 
         // Title first, and give up if it will not take. The remappable lists are what
         // make the settings screen build a row, and every row indexes the title table
@@ -61,9 +68,6 @@ internal static class AllCardsHotkey
         AddToRemappable(NInputManager.remappableKbOnlyInputs);
         AddToRemappable(NInputManager.remappableControllerInputs);
 
-        // Last, once the default is in the patched tables: the live maps may already
-        // have been built without it.
-        InputSettingsPatch.MergeIntoLiveMaps();
     }
 
     /// <summary>

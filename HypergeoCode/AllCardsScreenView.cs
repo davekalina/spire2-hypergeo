@@ -23,7 +23,7 @@ internal sealed class AllCardsScreenView : IDisposable
         _visualButton = (NDrawPileButton)combatUi.DrawPile.Duplicate();
         _visualButton.Name = "DrawOddsAllCardsButton";
         // Before it enters the tree, where it would register the Draw Pile's key.
-        CloneHotkeysPatch.Register(_visualButton);
+        CloneHotkeysPatch.Register(_visualButton, combatUi.DrawPile);
         _inputButton = new Button
         {
             Flat = true,

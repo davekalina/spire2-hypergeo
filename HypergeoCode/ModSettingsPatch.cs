@@ -146,16 +146,12 @@ internal static class ModSettingsPatch
     ///
     /// The Draw Pile override needs no such thing: it is read at the moment the button
     /// acts rather than baked into a binding, so it takes effect immediately and leaves
-    /// every input map untouched. Its hotkey badge does move between the two buttons
-    /// (<see cref="CloneHotkeyIconPatch" />), so the game's own rebind signal is raised to
-    /// have every live button redraw its badge.
+    /// every input map untouched.
     /// </summary>
     private static void OnToggled(string key, NTickbox tickbox)
     {
         HypergeoSettings.Set(key, tickbox.IsTicked);
         if (key != HypergeoSettings.Keys.DrawPileTakeover)
             AllCardsSession.ResetPreferences();
-        else
-            NInputManager.Instance?.EmitSignal(NInputManager.SignalName.InputRebound);
     }
 }

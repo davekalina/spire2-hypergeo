@@ -56,11 +56,17 @@ all anyone sees is a feature that quietly stopped working. The known differences
   Cards lists the Draw Pile key among its own close keys for the same reason.
 - **Hotkey badges follow the input, not the button.** The **%** button is a duplicate of
   the Draw Pile button and would otherwise wear its badge. With **Override Draw Pile
-  button** on, the Draw Pile's binding opens All Cards, so that badge sits on **%** and
+  button** on, the Draw Pile's binding opens All Cards, so that badge sits on **%**
+  (only while the Draw Pile is enabled, since a disabled one has released its key) and
   the Draw Pile shows none; off, each shows its own action (**%** shows nothing while
   the All Cards shortcut is unbound in the current scheme). `CloneHotkeyIconPatch`
-  does it from `NButton.UpdateControllerButton`, and toggling the setting raises
-  `NInputManager.InputRebound` so live buttons redraw.
+  does it from `NButton.UpdateControllerButton`, and a Draw Pile refresh re-runs its
+  clone's. The setting cannot change mid-run: Mod Settings is closed during one.
+- **No keyboard-only default.** In keyboard-only mode W is the game's own `topPanel`
+  key, and a default there fired both. The column is bindable but starts empty, the same
+  rule as Pathing Plus. A rebind of an action with no entry used to throw inside the
+  game's key swap (`map[input]`, unchecked) and leave Settings stuck listening, so
+  prefixes on `ModifyMKbKey` / `ModifyKbOnlyKey` seed `Key.None` first.
 - `AmnesiaPower` and `AeonglassDominionPower` exist only from 0.114. `NextHandDraw`
   finds Aeonglass by class name, and `AmnesiaPredictionPatch` resolves its target by
   name in `Prepare`/`TargetMethod`, so it is skipped on 0.111.
@@ -81,12 +87,13 @@ resource paths in the `.pck`, the `gameplay_ui` loc key, and every model that
 overrides `ModifyHandDraw`, `ShouldDraw` or `BeforeHandDraw` — a new one that depends
 on per-turn bookkeeping needs a `TurnBoundary` entry.
 
-The keyboard defaults are a patch on the game's default tables, and on 0.114 the input
-manager builds its maps from those tables **before** mods load (the loader awaits a
-Steam Workshop query first), so the patch arrives too late and W is unbound.
+The keyboard default is a patch on the game's default table, and on 0.114 the input
+manager builds its maps from that table **before** mods load (the loader awaits a Steam
+Workshop query first), so the patch arrives too late and W is unbound.
 `InputSettingsPatch.MergeIntoLiveMaps` runs the game's defaults-then-saved merge again
-at the end of `Install`, adding only actions the live maps lack — a rebinding is always
-saved, so it is never touched. Keep it if the patch ever moves.
+at the start of `Install`, adding only actions the live maps lack — a rebinding is always
+saved, so it is never touched — and holding a default back when another action already
+has its key. Keep it if the patch ever moves.
 
 ### Surfaces to audit
 
