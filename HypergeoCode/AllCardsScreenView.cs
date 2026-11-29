@@ -39,6 +39,8 @@ internal sealed class AllCardsScreenView : IDisposable
 
     public void Attach()
     {
+        // Once the input maps are certainly loaded, which at startup they may not be.
+        Guard.Run("Clearing the old keyboard-only W", InputSettingsPatch.ClearOldKeyboardOnlyDefault);
         var draw = _combatUi.DrawPile;
         draw.GetParent().AddChild(_visualButton);
         _visualButton.Position = draw.Position + new Vector2(121, 0);
