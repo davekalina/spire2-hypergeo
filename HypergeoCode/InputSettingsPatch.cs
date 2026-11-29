@@ -1,6 +1,7 @@
 using System.Reflection;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens.Settings;
 using MegaCrit.Sts2.addons.mega_text;
@@ -108,13 +109,57 @@ internal static class InputSettingsPatch
         Guard.Run("Preparing a keyboard-only rebind", () => SeedUnbound(__instance, "_fKbInputMap", input));
 
     private static void SeedUnbound(NInputManager manager, string liveField, StringName input) =>
-        LiveMap(manager, liveField)?.TryAdd(input, Key.None);
+        LiveMap(manager, liveField, "a rebind may fail")?.TryAdd(input, Key.None);
 
-    private static Dictionary<StringName, Key>? LiveMap(NInputManager manager, string field)
+    /// <summary>
+    /// Keeps an unbound action unbound. The game matches every map entry against each
+    /// key's keycode with no check for <c>Key.None</c>, which it never needed: no vanilla
+    /// entry holds it. Now that a rebind can leave one, a key event that carries no
+    /// keycode would fire whatever was unbound. Such an event matches nothing in a
+    /// vanilla map, so dropping it here changes nothing else.
+    /// </summary>
+    [HarmonyPrefix]
+    [HarmonyPatch("ProcessHotkeyInput")]
+    private static bool BeforeProcessHotkeyInput(InputEvent inputEvent) => HasKeycode(inputEvent);
+
+    [HarmonyPrefix]
+    [HarmonyPatch("ProcessFkbInput")]
+    private static bool BeforeProcessFkbInput(InputEvent inputEvent) => HasKeycode(inputEvent);
+
+    private static bool HasKeycode(InputEvent inputEvent) =>
+        inputEvent is not InputEventKey { Keycode: Key.None };
+
+    /// <summary>
+    /// Takes back the old keyboard-only W where it is still sharing the key with the
+    /// game's top-panel action.
+    ///
+    /// Earlier versions gave the shortcut W in keyboard-only mode too, and any save made
+    /// since (a Reset to Default, any keyboard-only rebind, a first launch) kept it.
+    /// Dropping the default does not touch a saved key, so those players would go on
+    /// opening two things with W. Only the old default can leave both on W — the game's
+    /// rebind swaps keys and never lets two actions share one — so clearing it in exactly
+    /// that state undoes no choice of the player's. Called at startup and again when a
+    /// combat UI attaches, because on 0.111 the map is only loaded after mods initialise.
+    /// </summary>
+    internal static void ClearOldKeyboardOnlyDefault()
+    {
+        if (NInputManager.Instance is not { } manager ||
+            LiveMap(manager, "_fKbInputMap", "the old keyboard-only W cannot be cleared") is not { } map)
+            return;
+        if (!map.TryGetValue(AllCardsHotkey.Action, out var key) || key != AllCardsHotkey.DefaultKey ||
+            !map.TryGetValue(MegaInput.topPanel, out var top) || top != AllCardsHotkey.DefaultKey)
+            return;
+        map.Remove(AllCardsHotkey.Action);
+        AccessTools.Method(typeof(NInputManager), "SaveFKbInputMapping")?.Invoke(manager, null);
+        MainFile.Logger.Info($"Cleared the old keyboard-only {key} from {AllCardsHotkey.Action}; {MegaInput.topPanel} has it.");
+    }
+
+    private static Dictionary<StringName, Key>? LiveMap(NInputManager manager, string field,
+        string consequence = "shortcut defaults may be missing")
     {
         if (AccessTools.Field(typeof(NInputManager), field)?.GetValue(manager) is Dictionary<StringName, Key> map)
             return map;
-        MainFile.Logger.Warn($"NInputManager.{field} not found; shortcut defaults may be missing.");
+        MainFile.Logger.Warn($"NInputManager.{field} not found; {consequence}.");
         return null;
     }
 

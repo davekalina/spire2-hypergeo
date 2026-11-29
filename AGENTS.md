@@ -66,7 +66,12 @@ all anyone sees is a feature that quietly stopped working. The known differences
   key, and a default there fired both. The column is bindable but starts empty, the same
   rule as Pathing Plus. A rebind of an action with no entry used to throw inside the
   game's key swap (`map[input]`, unchecked) and leave Settings stuck listening, so
-  prefixes on `ModifyMKbKey` / `ModifyKbOnlyKey` seed `Key.None` first.
+  prefixes on `ModifyMKbKey` / `ModifyKbOnlyKey` seed `Key.None` first, and prefixes on
+  the private `ProcessHotkeyInput` / `ProcessFkbInput` drop key events with no keycode
+  (vanilla never holds None, so they match nothing there). Saves from earlier versions
+  can still hold the old keyboard-only W beside `topPanel`'s; only that default could
+  leave both on W, so `ClearOldKeyboardOnlyDefault` removes the mod's at startup and
+  on each combat attach (0.111 loads the maps after mods).
 - `AmnesiaPower` and `AeonglassDominionPower` exist only from 0.114. `NextHandDraw`
   finds Aeonglass by class name, and `AmnesiaPredictionPatch` resolves its target by
   name in `Prepare`/`TargetMethod`, so it is skipped on 0.111.

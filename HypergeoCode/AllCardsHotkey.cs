@@ -50,6 +50,7 @@ internal static class AllCardsHotkey
         // The default lives in the patched table whether or not a row can be built for
         // it, and the live maps may already have been built without it.
         InputSettingsPatch.MergeIntoLiveMaps();
+        InputSettingsPatch.ClearOldKeyboardOnlyDefault();
 
         // Title first, and give up if it will not take. The remappable lists are what
         // make the settings screen build a row, and every row indexes the title table
