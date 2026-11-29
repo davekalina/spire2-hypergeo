@@ -54,6 +54,13 @@ all anyone sees is a feature that quietly stopped working. The known differences
   Cards shortcut is owned by the combat **%** button, so on 0.114 it does not fire
   over the Draw or Discard pile screen; with **Override Draw Pile button** on, All
   Cards lists the Draw Pile key among its own close keys for the same reason.
+- **Hotkey badges follow the input, not the button.** The **%** button is a duplicate of
+  the Draw Pile button and would otherwise wear its badge. With **Override Draw Pile
+  button** on, the Draw Pile's binding opens All Cards, so that badge sits on **%** and
+  the Draw Pile shows none; off, each shows its own action (**%** shows nothing while
+  the All Cards shortcut is unbound in the current scheme). `CloneHotkeyIconPatch`
+  does it from `NButton.UpdateControllerButton`, and toggling the setting raises
+  `NInputManager.InputRebound` so live buttons redraw.
 - `AmnesiaPower` and `AeonglassDominionPower` exist only from 0.114. `NextHandDraw`
   finds Aeonglass by class name, and `AmnesiaPredictionPatch` resolves its target by
   name in `Prepare`/`TargetMethod`, so it is skipped on 0.111.

@@ -2,6 +2,7 @@ using System.Reflection;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.ControllerInput;
+using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 
@@ -46,18 +47,23 @@ internal static class CloneHotkeysPatch
 }
 
 /// <summary>
-/// Gives the cloned All Cards button its own hotkey badge.
+/// Puts each hotkey badge on the button its input actually presses.
 ///
-/// The badge comes from the button it was duplicated from, so it named the Draw Pile's
-/// binding — the same L2 as the Draw Pile beside it, for a button L2 does not press.
-/// Each button now shows its own action: the clone shows the All Cards shortcut, and
-/// nothing at all while that has no binding in the current scheme (it starts with none on
-/// a controller). With <b>Override Draw Pile button</b> on, L2 opening All Cards is the
-/// Draw Pile button doing something new, and its own badge already says L2.
+/// The All Cards button is a duplicate of the Draw Pile button and inherited its badge, so
+/// both showed L2. Now the badge follows the input:
+/// <list type="bullet">
+/// <item>With <b>Override Draw Pile button</b> on, the Draw Pile's binding opens All Cards,
+/// so its badge moves to the All Cards button and the Draw Pile shows none.</item>
+/// <item>With it off, each button shows its own action: the Draw Pile its binding, the
+/// All Cards button the All Cards shortcut's — and nothing while that has no binding in
+/// the current scheme, which is how it starts on a controller.</item>
+/// </list>
 ///
 /// <c>UpdateControllerButton</c> is where every badge refresh lands — entering the tree,
 /// enable and disable, switching between mouse, keyboard-only and controller, and a
-/// rebind — so one postfix keeps the badge right through all of them.
+/// rebind — so one postfix keeps the badges right through all of them. Toggling the
+/// setting raises the game's own rebind signal for the same reason
+/// (<see cref="ModSettingsPatch" />).
 /// </summary>
 [HarmonyPatch(typeof(NButton), "UpdateControllerButton")]
 internal static class CloneHotkeyIconPatch
@@ -67,19 +73,29 @@ internal static class CloneHotkeyIconPatch
 
     [HarmonyPostfix]
     private static void AfterUpdateControllerButton(NButton __instance) => Guard.Run(
-        "Showing the All Cards button's own hotkey",
+        "Placing the Draw Pile and All Cards hotkey badges",
         () =>
         {
-            if (!CloneHotkeysPatch.IsClone(__instance) ||
-                HotkeyIcon(__instance) is not { Visible: true } icon ||
-                NInputManager.Instance is not { } input)
+            // Hidden by the game itself: no controller or keyboard-only navigation in
+            // use, or the button is disabled.
+            if (HotkeyIcon(__instance) is not { Visible: true } icon)
                 return;
-            var bound = NControllerManager.Instance?.InputType == InputType.Controller
-                ? input.GetHotkeyIcon(AllCardsHotkey.Action) is not null
-                : input.GetCurrentHotkey(AllCardsHotkey.Action) != Key.None;
-            if (bound)
-                icon.UpdateInput(AllCardsHotkey.Action);
-            else
+            var takeover = HypergeoSettings.DrawPileTakeover;
+            if (CloneHotkeysPatch.IsClone(__instance))
+            {
+                var action = takeover ? MegaInput.viewDrawPile.ToString() : AllCardsHotkey.Action;
+                if (IsBound(action))
+                    icon.UpdateInput(action);
+                else
+                    icon.Visible = false;
+            }
+            else if (takeover && __instance is NDrawPileButton)
                 icon.Visible = false;
         });
+
+    private static bool IsBound(string action) =>
+        NInputManager.Instance is { } input &&
+        (NControllerManager.Instance?.InputType == InputType.Controller
+            ? input.GetHotkeyIcon(action) is not null
+            : input.GetCurrentHotkey(action) != Key.None);
 }
