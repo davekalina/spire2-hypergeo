@@ -47,6 +47,10 @@ follows it, and says more on hover.
 Click cards to select them. Hovering one shows the same native Draw Chance
 tooltip the individual pile screens use.
 
+With a controller or keyboard-only mode, the screen opens on the shelf's **Draw**
+count rather than on a card, so no tooltip covers the grid. Move right into the
+grid and left back to the shelf.
+
 The shelf beside the grid holds the whole query and its result:
 
 - **Search** narrows what the grid draws. Selections and odds always come from

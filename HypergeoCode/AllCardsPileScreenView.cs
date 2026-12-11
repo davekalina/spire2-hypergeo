@@ -488,6 +488,56 @@ internal sealed class AllCardsPileScreenView : IDisposable
     }
 
     /// <summary>
+    /// Where controller and keyboard-only focus lands when the screen opens: the Draw
+    /// count, or in Rawdog Mode the first live stepper. Never a card, whose hover tips
+    /// would cover the grid the screen was opened to read, and never the search row —
+    /// the field opens text entry, and its ✕ hands focus straight back to the field.
+    ///
+    /// The game reads this through the screen's <c>DefaultFocusedControl</c>, deferred
+    /// until after the grid has been filled, and again whenever a controller or the
+    /// keyboard-only directions take over. It only grabs focus while one of those is in
+    /// use, so the mouse sees no change. Null leaves the game's own choice.
+    /// </summary>
+    public Control? StartFocus
+    {
+        get
+        {
+            if (!AllCardsSession.RawdogMode && CanStartOn(_drawReset))
+                return _drawReset;
+            foreach (var row in _shelfRows.Skip(1))
+                foreach (var control in row)
+                    if (CanStartOn(control))
+                        return control;
+            return null;
+        }
+    }
+
+    private bool CanStartOn(Control control) =>
+        GodotObject.IsInstanceValid(control) &&
+        control.IsInsideTree() &&
+        control.FocusMode != Control.FocusModeEnum.None &&
+        control is not BaseButton { Disabled: true } &&
+        control is not LineEdit &&
+        ShownInShelf(control);
+
+    /// <summary>
+    /// Shown as far as the shelf is concerned. The screen around it is left out: the
+    /// game hands focus over deferred, and a control it cannot see yet it grabs a
+    /// frame later rather than not at all.
+    /// </summary>
+    private bool ShownInShelf(Control control)
+    {
+        for (Node? node = control; node != null; node = node.GetParent())
+        {
+            if (node is CanvasItem { Visible: false })
+                return false;
+            if (node == _shelf.Root)
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
     /// Navigate the grid by the layout on screen rather than by the grid's own idea of
     /// its rows.
     ///
@@ -574,8 +624,11 @@ internal sealed class AllCardsPileScreenView : IDisposable
                 candidate.GrabFocus();
                 return;
             }
-        // Nothing in the shelf will take it; the first row always exists.
-        if (_shelfRows.Count > 0 && _shelfRows[0].Count > 0)
+        // Nothing named will take it: wherever the screen opens, and the search field
+        // only when nothing else in the shelf can.
+        if (StartFocus is { } start)
+            start.GrabFocus();
+        else if (_shelfRows.Count > 0 && _shelfRows[0].Count > 0)
             _shelfRows[0][0].GrabFocus();
     }
 
@@ -633,10 +686,11 @@ internal sealed class AllCardsPileScreenView : IDisposable
         if (leftEdge.Count == 0 || _shelfRows.Count == 0)
             return;
         // Into the shelf: whichever control was last used, so leaving and returning
-        // lands where it left off rather than at the top every time.
+        // lands where it left off rather than at the top every time. Before any has
+        // been, the control the screen opens on, not the search field.
         var entry = GodotObject.IsInstanceValid(_shelfEntry)
             ? _shelfEntry!
-            : _shelfRows[0][0];
+            : StartFocus ?? _shelfRows[0][0];
         foreach (var holder in leftEdge)
             holder.FocusNeighborLeft = entry.GetPath();
         // Out of the shelf: the nearest left-edge card to each row, by height, so the
