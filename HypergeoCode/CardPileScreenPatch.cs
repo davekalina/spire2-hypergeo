@@ -1,3 +1,4 @@
+using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
@@ -34,6 +35,27 @@ internal static class CardPileScreenPatch
             if (Views.Remove(__instance, out var view))
                 view.Dispose();
         });
+
+    /// <summary>
+    /// All Cards opens with focus on its shelf rather than on the first card, whose hover
+    /// tips would cover the grid. The game asks every screen this after opening it —
+    /// deferred, so after the grid is filled — and again whenever a controller or the
+    /// keyboard-only directions take over, and grabs the answer only while one of those
+    /// is in use. The same on 0.111 to 0.115. Screens without the shelf keep the grid's
+    /// answer.
+    /// </summary>
+    [HarmonyPostfix]
+    [HarmonyPatch(nameof(NCardPileScreen.DefaultFocusedControl), MethodType.Getter)]
+    private static void AfterDefaultFocusedControl(
+        NCardPileScreen __instance, ref Control? __result)
+    {
+        var screen = __instance;
+        if (Guard.Run<Control?>(
+                "Choosing where All Cards starts focus",
+                () => AllCardsPileScreenCoordinator.StartFocus(screen),
+                onFailure: null) is { } start)
+            __result = start;
+    }
 
     public static bool TryShowHoverTips(NCardHolder holder)
     {

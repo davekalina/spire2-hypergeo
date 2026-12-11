@@ -1,3 +1,4 @@
+using Godot;
 using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
@@ -69,6 +70,13 @@ internal static class AllCardsPileScreenCoordinator
         if (Views.Remove(screen, out var view))
             view.Dispose();
     }
+
+    /// <summary>
+    /// Where controller and keyboard focus starts on an All Cards screen. Null for any
+    /// other pile screen, which keeps the game's own choice.
+    /// </summary>
+    public static Control? StartFocus(NCardPileScreen screen) =>
+        Views.TryGetValue(screen, out var view) ? view.StartFocus : null;
 
     public static bool TryShowHoverTips(NCardHolder holder)
     {

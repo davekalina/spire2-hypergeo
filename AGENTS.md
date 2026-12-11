@@ -80,6 +80,17 @@ all anyone sees is a feature that quietly stopped working. The known differences
 
 0.115 added none: nothing the mod calls, patches or reads by name changed.
 
+**All Cards opens on its shelf.** With a controller or keyboard-only directions, focus
+starts on the Draw count (Rawdog Mode: the first live stepper), never on a card, whose
+hover tips would cover the grid, and never on the search row. A postfix on the
+`NCardPileScreen.DefaultFocusedControl` getter answers for the All Cards screen only;
+the game reads it after opening any screen, and again when a controller or the
+keyboard-only directions take over, and grabs it only in those modes, so the mouse is
+unaffected. The Draw and Discard Pile screens have no shelf and keep the grid's answer.
+The getter and its callers are the same on 0.111 to 0.115. The grid's own answer is
+not: from 0.115 `NCardGrid` forgets its last focused holder on rebuild, while 0.111 and
+0.114 keep a holder the rebuild has freed; All Cards never asks the grid.
+
 Cards, relics or powers that only some supported versions have are referenced by
 class name, never by `typeof`, so the older build does not fail a type load.
 
@@ -92,7 +103,8 @@ name and parameter types (including new overloads), the private fields
 `_fKbInputMap`, `_controllerInputMap`, `SaveFKbInputMapping`, the two default getters), the
 private `NInputManager.ProcessHotkeyInput` / `ProcessFkbInput` patched by string,
 `ModifyMKbKey` / `ModifyKbOnlyKey`, `NButton._hotkeyIcon` and `UpdateControllerButton`
-(`CloneHotkeyIconPatch`), node paths and
+(`CloneHotkeyIconPatch`), the `NCardPileScreen.DefaultFocusedControl` getter and the
+deferred `ActiveScreenContext.FocusOnDefaultControl` that reads it on open, node paths and
 resource paths in the `.pck`, the `gameplay_ui` loc key, and every model that
 overrides `ModifyHandDraw`, `ShouldDraw` or `BeforeHandDraw` (and their `…Late` forms) —
 a new one that depends on per-turn bookkeeping needs a `TurnBoundary` entry. Effects
