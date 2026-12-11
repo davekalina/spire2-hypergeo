@@ -28,16 +28,16 @@ Note that `DrawOdds*` type names describe what the mod computes and are intentio
 
 ### Game versions: both branches
 
-The mod runs on **both branches**. As of 2026-11-25 main (public) is **0.111.1** and
-the beta is **0.114.0**, both at or above `min_game_version` (0.111.0). Keep the
+The mod runs on **both branches**. As of 2026-12-11 main (public) is **0.111.1** and
+the beta is **0.115.0**, both at or above `min_game_version` (0.111.0). Keep the
 Workshop item open to both (see **Steam Workshop** below) and name both on the store
 page. Until 2026-11-18 main was 0.107.1, which the loader refuses, and the mod was
 beta-only.
 
 ### One build for every game version it loads on
 
-The code runs on 0.111 (main) and 0.114 (the current beta), and on 0.113 (the
-previous beta), and the compatibility layer stays so one build serves them all. Where
+The code runs on 0.111 (main) and 0.115 (the current beta), and on 0.113 and 0.114
+(earlier betas), and the compatibility layer stays so one build serves them all. Where
 the builds differ, the call goes through `HypergeoCode/GameCompat.cs` by name
 and takes whichever form the running game has; never call a member that differs
 between them directly. A direct call compiles against whichever `sts2.dll` is
@@ -78,6 +78,8 @@ all anyone sees is a feature that quietly stopped working. The known differences
 - The `compressed` texture atlas became `compressed_atlas` in 0.113 (`GameArt`, which
   tries each path newest first).
 
+0.115 added none: nothing the mod calls, patches or reads by name changed.
+
 Cards, relics or powers that only some supported versions have are referenced by
 class name, never by `typeof`, so the older build does not fail a type load.
 
@@ -92,8 +94,10 @@ private `NInputManager.ProcessHotkeyInput` / `ProcessFkbInput` patched by string
 `ModifyMKbKey` / `ModifyKbOnlyKey`, `NButton._hotkeyIcon` and `UpdateControllerButton`
 (`CloneHotkeyIconPatch`), node paths and
 resource paths in the `.pck`, the `gameplay_ui` loc key, and every model that
-overrides `ModifyHandDraw`, `ShouldDraw` or `BeforeHandDraw` — a new one that depends
-on per-turn bookkeeping needs a `TurnBoundary` entry.
+overrides `ModifyHandDraw`, `ShouldDraw` or `BeforeHandDraw` (and their `…Late` forms) —
+a new one that depends on per-turn bookkeeping needs a `TurnBoundary` entry. Effects
+that draw when a card is played or on any other trigger (Steady Cadence, `AfterCardDrawn`)
+have already moved the cards by the time the screen reads the piles, and need nothing.
 
 The keyboard default is a patch on the game's default table, and on 0.114 the input
 manager builds its maps from that table **before** mods load (the loader awaits a Steam
