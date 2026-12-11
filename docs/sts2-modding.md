@@ -1,7 +1,7 @@
 # Authoring Slay the Spire 2 mods
 
 Platform reference. These are facts about the game and its mod loader, verified against
-the decompiled `sts2.dll` for game versions 0.111.0 and 0.113.0 and against Mega Crit's
+the decompiled `sts2.dll` for game versions 0.111.0, 0.113.0 and 0.115.0 and against Mega Crit's
 official uploader. They are not project preferences — see `AGENTS.md` for those.
 
 Steam app id: **2868840**.
@@ -34,13 +34,14 @@ attribute. From there, three layers are available, in order of preference:
 
 | Field | Notes |
 | --- | --- |
-| `id` | **Required.** The mod's permanent identity. See below. |
+| `id` | **Required.** The mod's permanent identity. See below. From 0.115 an id that is empty, `.` or `..`, or contains `/`, `\`, `:` or a control character is refused. |
 | `name` | Display name shown in Settings → Mod Settings. |
 | `author` | |
 | `description` | |
 | `version` | Free-form string; the loader compares it when reconciling Steam vs local copies. |
 | `min_game_version` | **Enforced.** Compared as a semantic version against the game's own; a mod declaring a higher one is refused with `MOD_ERROR.GAME_VERSION_UNSUPPORTED` and never initialises. A value that cannot be parsed fails the mod too. Omitting it logs a warning and assumes support. |
 | `has_dll` / `has_pck` | Booleans. The loader only looks for the file when the flag is true. |
+| `extra_dlls` / `extra_pcks` | 0.115+. Lists of further `.dll` / `.pck` file names in the mod's folder, loaded besides `<id>.dll` / `<id>.pck`. An entry that is not a bare file name with that extension makes the loader skip the whole manifest. |
 | `dependencies` | `[{"id": "...", "min_version": "..."}]`. The bare-string form is deprecated and logs an error. |
 | `affects_gameplay` | Defaults to **`true`** if omitted. Informational overlays must set it to `false`; it also matters for multiplayer compatibility. |
 
@@ -72,8 +73,9 @@ Relative to the game executable's directory:
 
 - `mods/` — scanned recursively, tagged `ModSource.ModsDirectory`. This is the local
   development path.
-- `mods_STEAMTEST/` — scanned recursively, tagged `ModSource.SteamWorkshop`. Use it to
-  exercise the Workshop code path locally without publishing.
+- `mods_STEAMTEST/` — up to 0.114 only: scanned recursively, tagged
+  `ModSource.SteamWorkshop`, to exercise the Workshop code path locally without
+  publishing. 0.115 no longer reads it.
 - Steam subscriptions — enumerated through `SteamUGC.GetSubscribedItems`.
 
 Because the scan is recursive, a Workshop item may nest the mod folder inside its content
