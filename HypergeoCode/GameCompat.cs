@@ -7,8 +7,8 @@ namespace Hypergeo.HypergeoCode;
 
 /// <summary>
 /// The places where the game's recent builds disagree, answered for all of them, so one
-/// DLL loads on 0.111 (main) and 0.114 (the current beta) alike, and on 0.113 (the
-/// previous beta) too.
+/// DLL loads on 0.111 (main) and 0.115 (the current beta) alike, and on 0.113 and
+/// 0.114 (earlier betas) too.
 ///
 /// Each member here exists because a direct call compiled against one build fails on
 /// the other. That failure is not a compile error anyone sees. It is a
